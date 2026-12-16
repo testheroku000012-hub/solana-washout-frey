@@ -107,6 +107,10 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
       if (seq < (cooldown.get(symbol) ?? -1)) continue;
       const notional = minBig(state.equity / 4n, state.weightRoom(symbol), cash);
       if (notional < MIN_NOTIONAL) continue;
+      // Skip a dip whose pool is too thin for a 25% order: modelled
+      // price impact above 100 bps would eat the bounce before it starts.
+      const impact = state.impactBps(symbol, notional);
+      if (impact !== null && impact > 100n) continue;
       orders.push({
         side: 'buy',
         symbol,
